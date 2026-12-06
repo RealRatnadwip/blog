@@ -13,6 +13,20 @@ const STATUSES: { value: PostStatus; label: string }[] = [
   { value: "unlinked", label: "Unlinked" },
 ];
 
+function toDateTimeLocal(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function fromDateTimeLocal(val: string): string | null {
+  if (!val) return null;
+  const d = new Date(val);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+}
+
 type Props = {
   post?: Post;
 };
@@ -23,6 +37,12 @@ export function PostForm({ post }: Props) {
   const [excerpt, setExcerpt] = useState(post?.excerpt ?? "");
   const [slug, setSlug] = useState(post?.slug ?? "");
   const [status, setStatus] = useState<PostStatus>(post?.status ?? "draft");
+  const [publishedAt, setPublishedAt] = useState(
+    toDateTimeLocal(post?.published_at),
+  );
+  const [createdAt, setCreatedAt] = useState(
+    toDateTimeLocal(post?.created_at),
+  );
   const [content, setContent] = useState<Record<string, unknown>>(
     post?.content ?? { type: "doc", content: [] },
   );
@@ -33,7 +53,21 @@ export function PostForm({ post }: Props) {
     setSaving(true);
     setError("");
     try {
-      const body = { title, excerpt, slug, status, content };
+      const body: Record<string, unknown> = {
+        title,
+        excerpt,
+        slug,
+        status,
+        content,
+      };
+      if (publishedAt) {
+        body.published_at = fromDateTimeLocal(publishedAt);
+      } else if (post) {
+        body.published_at = null;
+      }
+      if (createdAt) {
+        body.created_at = fromDateTimeLocal(createdAt);
+      }
       const res = post
         ? await fetch(`/api/posts/${post.id}`, {
             method: "PATCH",
@@ -108,6 +142,34 @@ export function PostForm({ post }: Props) {
               value={slug}
               onChange={(e) => setSlug(e.target.value)}
               placeholder="auto-generated if empty"
+            />
+          </div>
+          <div className="admin-form-group">
+            <label htmlFor="post-published-at">Publish Date</label>
+            <input
+              id="post-published-at"
+              type="datetime-local"
+              value={publishedAt}
+              onChange={(e) => setPublishedAt(e.target.value)}
+            />
+            {publishedAt && (
+              <button
+                type="button"
+                className="admin-btn"
+                style={{ marginTop: "6px", fontSize: "12px", padding: "4px 8px" }}
+                onClick={() => setPublishedAt("")}
+              >
+                Clear publish date
+              </button>
+            )}
+          </div>
+          <div className="admin-form-group">
+            <label htmlFor="post-created-at">Created Date</label>
+            <input
+              id="post-created-at"
+              type="datetime-local"
+              value={createdAt}
+              onChange={(e) => setCreatedAt(e.target.value)}
             />
           </div>
         </div>

@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
-import { createPost, getAllPostsAdmin, getPostsAdminPaginated } from "@/lib/posts";
+import {
+  createPost,
+  getAllPostsAdmin,
+  getPostsAdminPaginated,
+  parseOptionalIsoDate,
+} from "@/lib/posts";
 import { generateSlug } from "@/lib/slug";
 import type { PostStatus } from "@/types";
 
@@ -75,6 +80,15 @@ export async function POST(request: Request) {
       ? (payload.content as Record<string, unknown>)
       : {};
 
+  const publishedAt = parseOptionalIsoDate(payload.published_at);
+  if (!publishedAt.ok) {
+    return NextResponse.json({ error: "Invalid published_at date" }, { status: 400 });
+  }
+  const createdAt = parseOptionalIsoDate(payload.created_at);
+  if (!createdAt.ok) {
+    return NextResponse.json({ error: "Invalid created_at date" }, { status: 400 });
+  }
+
   try {
     const post = await createPost({
       title,
@@ -82,6 +96,8 @@ export async function POST(request: Request) {
       excerpt: String(payload.excerpt ?? ""),
       status,
       slug,
+      published_at: publishedAt.value,
+      created_at: createdAt.value ?? undefined,
     });
     return NextResponse.json(post, { status: 201 });
   } catch (e) {

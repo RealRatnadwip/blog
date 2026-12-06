@@ -103,25 +103,46 @@ export async function getPostByIdAdmin(id: string): Promise<Post | null> {
   return data ? mapPost(data) : null;
 }
 
+export function parseOptionalIsoDate(
+  value: unknown,
+): { ok: true; value: string | null | undefined } | { ok: false } {
+  if (value === undefined) return { ok: true, value: undefined };
+  if (value === null || value === "") return { ok: true, value: null };
+  const d = new Date(String(value));
+  if (Number.isNaN(d.getTime())) return { ok: false };
+  return { ok: true, value: d.toISOString() };
+}
+
 export async function createPost(input: {
   title: string;
   content: Record<string, unknown>;
   excerpt?: string;
   status: PostStatus;
   slug?: string;
+  published_at?: string | null;
+  created_at?: string;
 }): Promise<Post> {
   const supabase = createServiceClient();
   const now = new Date().toISOString();
+  const row: Record<string, unknown> = {
+    title: input.title,
+    content: input.content,
+    excerpt: input.excerpt ?? "",
+    status: input.status,
+    slug: input.slug,
+    published_at:
+      input.published_at !== undefined
+        ? input.published_at
+        : input.status === "published"
+          ? now
+          : null,
+  };
+  if (input.created_at) {
+    row.created_at = input.created_at;
+  }
   const { data, error } = await supabase
     .from("posts")
-    .insert({
-      title: input.title,
-      content: input.content,
-      excerpt: input.excerpt ?? "",
-      status: input.status,
-      slug: input.slug,
-      published_at: input.status === "published" ? now : null,
-    })
+    .insert(row)
     .select()
     .single();
   if (error) throw error;
@@ -136,11 +157,13 @@ export async function updatePost(
     excerpt: string;
     status: PostStatus;
     slug: string;
+    published_at: string | null;
+    created_at: string;
   }>,
 ): Promise<Post> {
   const supabase = createServiceClient();
   const patch: Record<string, unknown> = { ...input };
-  if (input.status === "published") {
+  if (input.status === "published" && input.published_at === undefined) {
     const existing = await getPostByIdAdmin(id);
     if (existing && !existing.published_at) {
       patch.published_at = new Date().toISOString();
