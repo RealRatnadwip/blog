@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
-import imageCompression from "browser-image-compression";
+import { uploadMediaFile } from "@/lib/uploadMedia";
 import type { MediaAsset } from "@/types";
 
 function formatBytes(bytes: number, decimals = 2) {
@@ -75,32 +75,7 @@ export function MediaManager({ onSelect, multiple = false, onClose, defaultFilte
       const queueItem = newItems[i];
 
       try {
-        const isImage = file.type.startsWith("image/");
-        let payload: Blob = file;
-
-        if (isImage) {
-          try {
-            payload = await imageCompression(file, {
-              maxSizeMB: 1.5,
-              maxWidthOrHeight: 1920,
-              useWebWorker: true,
-              fileType: "image/webp",
-            });
-          } catch (compressionErr) {
-            console.error("Compression failed, uploading original file", compressionErr);
-          }
-        }
-
-        const form = new FormData();
-        form.append("file", payload, isImage ? "upload.webp" : file.name);
-
-        const res = await fetch("/api/media/upload", {
-          method: "POST",
-          body: form,
-        });
-
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error ?? "Upload failed");
+        await uploadMediaFile(file);
 
         setUploadQueue((prev) =>
           prev.map((item) =>

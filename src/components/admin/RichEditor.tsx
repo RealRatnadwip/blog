@@ -12,7 +12,7 @@ import TextAlign from "@tiptap/extension-text-align";
 import HorizontalRule from "@tiptap/extension-horizontal-rule";
 import { common, createLowlight } from "lowlight";
 import { useCallback, useEffect, useRef, useState } from "react";
-import imageCompression from "browser-image-compression";
+import { uploadMediaFile } from "@/lib/uploadMedia";
 import { VideoBlock, ImageCompareBlock } from "@/lib/tiptap/extensions";
 import { MediaManager } from "./MediaManager";
 
@@ -293,22 +293,8 @@ type Props = {
 };
 
 async function uploadFile(file: File): Promise<string> {
-  const isImage = file.type.startsWith("image/");
-  let payload: Blob = file;
-  if (isImage) {
-    payload = await imageCompression(file, {
-      maxSizeMB: 1.5,
-      maxWidthOrHeight: 1920,
-      useWebWorker: true,
-      fileType: "image/webp",
-    });
-  }
-  const form = new FormData();
-  form.append("file", payload, "upload.bin");
-  const res = await fetch("/api/media/upload", { method: "POST", body: form });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error ?? "Upload failed");
-  return data.url as string;
+  const data = await uploadMediaFile(file);
+  return data.url;
 }
 
 function pickFile(accept: string): Promise<File | null> {

@@ -39,13 +39,11 @@ export async function POST(request: Request) {
       try {
         optimized = await optimizeVideo(buffer);
       } catch {
-        return NextResponse.json(
-          {
-            error:
-              "Video must be re-encoded on the server (metadata strip). Set FFMPEG_PATH or install ffmpeg on the host.",
-          },
-          { status: 503 },
-        );
+        // ffmpeg is not available in serverless hosts like Vercel; upload original video
+        optimized = {
+          buffer,
+          mime: fileType.startsWith("video/") ? fileType : "video/mp4",
+        };
       }
       const key = randomStorageKey(".mp4");
       const publicUrl = await uploadToStorage(
