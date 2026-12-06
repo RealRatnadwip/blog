@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { createAnonClient } from "@/lib/supabase/server";
 import { safePublicQuery } from "@/lib/supabase/safe-query";
 
+export const revalidate = 60;
+
 export async function GET() {
   const result = await safePublicQuery(
     [] as {
@@ -29,9 +31,19 @@ export async function GET() {
   if (!result.ok) {
     return NextResponse.json(
       { media: result.data, warning: result.error },
-      { status: 200 },
+      {
+        status: 200,
+        headers: {
+          "Cache-Control": "no-cache, no-store, must-revalidate",
+        },
+      },
     );
   }
 
-  return NextResponse.json(result.data);
+  return NextResponse.json(result.data, {
+    headers: {
+      "Cache-Control": "public, max-age=60, stale-while-revalidate=30",
+    },
+  });
 }
+

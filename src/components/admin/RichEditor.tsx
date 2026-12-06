@@ -14,6 +14,7 @@ import { common, createLowlight } from "lowlight";
 import { useCallback, useEffect, useRef, useState } from "react";
 import imageCompression from "browser-image-compression";
 import { VideoBlock, ImageCompareBlock } from "@/lib/tiptap/extensions";
+import { MediaManager } from "./MediaManager";
 
 const lowlight = createLowlight(common);
 
@@ -23,6 +24,9 @@ function ResizableImageComponent({ node, updateAttributes, selected }: any) {
   const [resizing, setResizing] = useState(false);
   const [width, setWidth] = useState(node.attrs.width || "100%");
   const widthRef = useRef(node.attrs.width || "100%");
+
+  const align = node.attrs.align || "center";
+  const caption = node.attrs.caption || "";
 
   useEffect(() => {
     setWidth(node.attrs.width || "100%");
@@ -57,6 +61,38 @@ function ResizableImageComponent({ node, updateAttributes, selected }: any) {
     document.addEventListener("mouseup", handleMouseUp);
   };
 
+  let alignmentStyle: React.CSSProperties = {
+    display: "block",
+    margin: "12px auto",
+    textAlign: "center",
+    clear: "both",
+  };
+
+  if (align === "left") {
+    alignmentStyle = {
+      float: "left",
+      margin: "8px 16px 8px 0",
+      clear: "none",
+      display: "inline-block",
+      maxWidth: "100%",
+    };
+  } else if (align === "right") {
+    alignmentStyle = {
+      float: "right",
+      margin: "8px 0 8px 16px",
+      clear: "none",
+      display: "inline-block",
+      maxWidth: "100%",
+    };
+  } else if (align === "full") {
+    alignmentStyle = {
+      display: "block",
+      width: "100%",
+      margin: "16px 0",
+      clear: "both",
+    };
+  }
+
   const displayWidth = width.endsWith("%") ? `calc(${width} - 8px)` : width;
 
   return (
@@ -64,43 +100,93 @@ function ResizableImageComponent({ node, updateAttributes, selected }: any) {
       ref={containerRef}
       className={`resizable-image-wrapper ${selected ? "is-selected" : ""}`}
       style={{
-        display: "inline-block",
-        width: displayWidth,
+        ...alignmentStyle,
+        width: align === "full" ? "100%" : displayWidth,
         position: "relative",
         userSelect: "none",
-        margin: "4px",
         verticalAlign: "top",
       }}
     >
-      <img
-        ref={imgRef}
-        src={node.attrs.src}
-        alt=""
-        style={{
-          width: "100%",
-          display: "block",
-          borderRadius: "4px",
-          outline: selected ? "2px solid #87bf4e" : "none",
-          transition: resizing ? "none" : "outline 0.15s ease",
-        }}
-      />
-      {selected && (
-        <div
-          onMouseDown={handleMouseDown}
+      <div style={{ position: "relative", display: "inline-block", width: "100%" }}>
+        <img
+          ref={imgRef}
+          src={node.attrs.src}
+          alt={caption}
           style={{
-            position: "absolute",
-            bottom: "4px",
-            right: "4px",
-            width: "12px",
-            height: "12px",
-            background: "#87bf4e",
-            border: "2px solid white",
-            cursor: "nwse-resize",
-            borderRadius: "2px",
-            boxShadow: "0 1px 3px rgba(0,0,0,0.4)",
-            zIndex: 10,
+            width: "100%",
+            display: "block",
+            borderRadius: "8px",
+            outline: selected ? "2px solid #87bf4e" : "none",
+            transition: resizing ? "none" : "outline 0.15s ease",
           }}
         />
+
+        {/* Floating alignment actions */}
+        {selected && (
+          <div className="image-floating-toolbar">
+            <button
+              type="button"
+              className={align === "left" ? "active" : ""}
+              onClick={() => updateAttributes({ align: "left" })}
+            >
+              ◀ Left
+            </button>
+            <button
+              type="button"
+              className={align === "center" ? "active" : ""}
+              onClick={() => updateAttributes({ align: "center" })}
+            >
+              ◼ Center
+            </button>
+            <button
+              type="button"
+              className={align === "right" ? "active" : ""}
+              onClick={() => updateAttributes({ align: "right" })}
+            >
+              Right ▶
+            </button>
+            <button
+              type="button"
+              className={align === "full" ? "active" : ""}
+              onClick={() => {
+                updateAttributes({ align: "full", width: "100%" });
+                setWidth("100%");
+              }}
+            >
+              ↔ Full
+            </button>
+          </div>
+        )}
+
+        {selected && (
+          <div
+            onMouseDown={handleMouseDown}
+            style={{
+              position: "absolute",
+              bottom: "8px",
+              right: "8px",
+              width: "14px",
+              height: "14px",
+              background: "#87bf4e",
+              border: "2px solid white",
+              cursor: "nwse-resize",
+              borderRadius: "4px",
+              boxShadow: "0 1px 3px rgba(0,0,0,0.4)",
+              zIndex: 10,
+            }}
+          />
+        )}
+      </div>
+
+      {(selected || caption) && (
+        <div className="image-caption-container">
+          <input
+            className="image-caption-input"
+            placeholder="Add caption (alt text)..."
+            value={caption}
+            onChange={(e) => updateAttributes({ caption: e.target.value })}
+          />
+        </div>
       )}
     </NodeViewWrapper>
   );
@@ -122,10 +208,82 @@ const CustomImage = Image.extend({
           };
         },
       },
+      align: {
+        default: "center",
+        parseHTML: (element) => element.getAttribute("align") || "center",
+        renderHTML: (attributes) => ({
+          align: attributes.align,
+        }),
+      },
+      caption: {
+        default: "",
+        parseHTML: (element) => element.getAttribute("caption") || "",
+        renderHTML: (attributes) => ({
+          caption: attributes.caption,
+        }),
+      },
     };
   },
   addNodeView() {
     return ReactNodeViewRenderer(ResizableImageComponent);
+  },
+});
+
+function CompareNodeComponent({ node, selected }: any) {
+  const { before, after } = node.attrs;
+  return (
+    <NodeViewWrapper
+      className={`editor-image-compare-wrapper ${selected ? "is-selected" : ""}`}
+      style={{
+        margin: "16px 0",
+        border: selected ? "2px solid #87bf4e" : "1px solid var(--admin-border)",
+        borderRadius: "8px",
+        overflow: "hidden",
+        background: "#000",
+      }}
+    >
+      <div
+        style={{
+          padding: "8px 12px",
+          background: "rgba(0,0,0,0.4)",
+          borderBottom: "1px solid var(--admin-border)",
+          fontSize: "12px",
+          color: "var(--admin-text-muted)",
+          display: "flex",
+          justifyContent: "space-between",
+        }}
+      >
+        <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          Image Comparison Block
+        </span>
+        {selected && <span style={{ color: "var(--admin-accent)" }}>Selected</span>}
+      </div>
+      <div style={{ display: "flex", gap: "1px", background: "var(--admin-border)" }}>
+        <div style={{ flex: 1, position: "relative", aspectRatio: "16/10", overflow: "hidden" }}>
+          {before ? (
+            <img src={before} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+          ) : (
+            <div style={{ height: "100%", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--admin-text-muted)" }}>No Before Image</div>
+          )}
+          <span style={{ position: "absolute", bottom: "8px", left: "8px", background: "rgba(0,0,0,0.6)", padding: "2px 6px", borderRadius: "4px", fontSize: "11px", color: "#fff" }}>Before</span>
+        </div>
+        <div style={{ flex: 1, position: "relative", aspectRatio: "16/10", overflow: "hidden" }}>
+          {after ? (
+            <img src={after} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+          ) : (
+            <div style={{ height: "100%", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--admin-text-muted)" }}>No After Image</div>
+          )}
+          <span style={{ position: "absolute", bottom: "8px", left: "8px", background: "rgba(0,0,0,0.6)", padding: "2px 6px", borderRadius: "4px", fontSize: "11px", color: "#fff" }}>After</span>
+        </div>
+      </div>
+    </NodeViewWrapper>
+  );
+}
+
+const CustomImageCompare = ImageCompareBlock.extend({
+  addNodeView() {
+    return ReactNodeViewRenderer(CompareNodeComponent);
   },
 });
 
@@ -165,6 +323,8 @@ function pickFile(accept: string): Promise<File | null> {
 
 export function RichEditor({ content, onChange }: Props) {
   const hydrated = useRef(false);
+  const [showMediaModal, setShowMediaModal] = useState(false);
+  const [mediaModalType, setMediaModalType] = useState<"image" | "video">("image");
 
   const editor = useEditor({
     extensions: [
@@ -176,7 +336,7 @@ export function RichEditor({ content, onChange }: Props) {
       Link.configure({ openOnClick: false, autolink: true }),
       CustomImage.configure({ inline: false, allowBase64: false }),
       VideoBlock,
-      ImageCompareBlock,
+      CustomImageCompare,
       CodeBlockLowlight.configure({ lowlight }),
       Youtube.configure({ width: 640, height: 360, nocookie: true }),
       Placeholder.configure({ placeholder: "Start writing your post…" }),
@@ -231,16 +391,10 @@ export function RichEditor({ content, onChange }: Props) {
     [editor],
   );
 
-  const addImage = useCallback(async () => {
-    const file = await pickFile("image/*");
-    if (!file || !editor) return;
-    try {
-      const url = await uploadFile(file);
-      editor.chain().focus().setImage({ src: url }).run();
-    } catch (e) {
-      alert(e instanceof Error ? e.message : "Upload failed");
-    }
-  }, [editor]);
+  const addImage = useCallback(() => {
+    setMediaModalType("image");
+    setShowMediaModal(true);
+  }, []);
 
   const addCompare = useCallback(async () => {
     if (!editor) return;
@@ -266,20 +420,10 @@ export function RichEditor({ content, onChange }: Props) {
     }
   }, [editor]);
 
-  const addVideo = useCallback(async () => {
-    const file = await pickFile("video/*");
-    if (!file || !editor) return;
-    try {
-      const url = await uploadFile(file);
-      editor
-        .chain()
-        .focus()
-        .insertContent({ type: "videoBlock", attrs: { src: url } })
-        .run();
-    } catch (e) {
-      alert(e instanceof Error ? e.message : "Upload failed");
-    }
-  }, [editor]);
+  const addVideo = useCallback(() => {
+    setMediaModalType("video");
+    setShowMediaModal(true);
+  }, []);
 
   const addYoutube = useCallback(() => {
     const url = prompt("Paste YouTube URL");
@@ -344,9 +488,9 @@ export function RichEditor({ content, onChange }: Props) {
         {tool("—", () => editor.chain().focus().setHorizontalRule().run(), false, "Horizontal rule")}
         <span className="admin-toolbar-sep" />
         {tool("Link", addLink, editor.isActive("link"), "Insert link")}
-        {tool("Image", addImage, false, "Upload image")}
+        {tool("Image", addImage, false, "Insert image from library")}
         {tool("Compare", addCompare, false, "Before/after images")}
-        {tool("Video", addVideo, false, "Upload video")}
+        {tool("Video", addVideo, false, "Insert video from library")}
         {tool("YT", addYoutube, editor.isActive("youtube"), "YouTube embed")}
         <span className="admin-toolbar-sep" />
         {tool("←", () => editor.chain().focus().setTextAlign("left").run(), editor.isActive({ textAlign: "left" }), "Align left")}
@@ -354,18 +498,47 @@ export function RichEditor({ content, onChange }: Props) {
         {tool("→", () => editor.chain().focus().setTextAlign("right").run(), editor.isActive({ textAlign: "right" }), "Align right")}
         {tool("Undo", () => editor.chain().focus().undo().run(), false, "Undo")}
         {tool("Redo", () => editor.chain().focus().redo().run(), false, "Redo")}
-        {editor.isActive("image") && (
-          <>
-            <span className="admin-toolbar-sep" />
-            <span style={{ fontSize: "11px", fontWeight: "bold", alignSelf: "center", color: "#666", marginRight: "4px" }}>Image Size:</span>
-            {tool("25%", () => editor.chain().focus().updateAttributes("image", { width: "25%" }).run(), editor.getAttributes("image").width === "25%", "Quarter Width")}
-            {tool("33%", () => editor.chain().focus().updateAttributes("image", { width: "33%" }).run(), editor.getAttributes("image").width === "33%", "Third Width")}
-            {tool("50%", () => editor.chain().focus().updateAttributes("image", { width: "50%" }).run(), editor.getAttributes("image").width === "50%", "Half Width")}
-            {tool("100%", () => editor.chain().focus().updateAttributes("image", { width: "100%" }).run(), !editor.getAttributes("image").width || editor.getAttributes("image").width === "100%", "Full Width")}
-          </>
-        )}
       </div>
       <EditorContent editor={editor} />
+
+      {/* Media Selector Modal */}
+      {showMediaModal && (
+        <div className="admin-modal-overlay" onClick={() => setShowMediaModal(false)}>
+          <div className="admin-modal" style={{ maxWidth: "800px" }} onClick={(e) => e.stopPropagation()}>
+            <div className="admin-modal-header">
+              <h3>Select {mediaModalType === "image" ? "Images" : "Videos"}</h3>
+              <button
+                type="button"
+                className="admin-modal-close"
+                onClick={() => setShowMediaModal(false)}
+              >
+                ×
+              </button>
+            </div>
+            <div className="admin-modal-body">
+              <MediaManager
+                defaultFilter={mediaModalType}
+                multiple={true}
+                onClose={() => setShowMediaModal(false)}
+                onSelect={(selected) => {
+                  if (selected.length === 0) return;
+                  selected.forEach((asset) => {
+                    if (asset.type === "image") {
+                      editor.chain().focus().setImage({ src: asset.url }).run();
+                    } else if (asset.type === "video") {
+                      editor.chain().focus().insertContent({
+                        type: "videoBlock",
+                        attrs: { src: asset.url },
+                      }).run();
+                    }
+                  });
+                  setShowMediaModal(false);
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

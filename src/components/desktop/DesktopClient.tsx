@@ -14,6 +14,10 @@ type MediaItem = {
 type Props = {
   initialSlug?: string;
   initialPostTitle?: string;
+  initialPosts?: NoteItem[];
+  initialMedia?: MediaItem[];
+  initialWarning?: string | null;
+  initialPost?: any;
 };
 
 function parsePosts(json: unknown): NoteItem[] {
@@ -42,13 +46,24 @@ function parseWarning(json: unknown): string | null {
   return null;
 }
 
-export function DesktopClient({ initialSlug, initialPostTitle }: Props) {
-  const [posts, setPosts] = useState<NoteItem[]>([]);
-  const [media, setMedia] = useState<MediaItem[]>([]);
-  const [dbWarning, setDbWarning] = useState<string | null>(null);
-  const [ready, setReady] = useState(false);
+export function DesktopClient({
+  initialSlug,
+  initialPostTitle,
+  initialPosts,
+  initialMedia,
+  initialWarning,
+  initialPost,
+}: Props) {
+  const [posts, setPosts] = useState<NoteItem[]>(initialPosts ?? []);
+  const [media, setMedia] = useState<MediaItem[]>(initialMedia ?? []);
+  const [dbWarning, setDbWarning] = useState<string | null>(initialWarning ?? null);
+  const [ready, setReady] = useState(!!initialPosts && !!initialMedia);
 
   useEffect(() => {
+    if (initialPosts && initialMedia) {
+      setReady(true);
+      return;
+    }
     let cancelled = false;
 
     async function load() {
@@ -78,7 +93,7 @@ export function DesktopClient({ initialSlug, initialPostTitle }: Props) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [initialPosts, initialMedia]);
 
   if (!ready) {
     return (
@@ -96,6 +111,7 @@ export function DesktopClient({ initialSlug, initialPostTitle }: Props) {
       dbWarning={dbWarning}
       initialSlug={initialSlug}
       initialPostTitle={initialPostTitle}
+      initialPost={initialPost}
     />
   );
 }

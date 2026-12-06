@@ -3,7 +3,7 @@ import { randomBytes } from "crypto";
 import { writeFile, readFile, unlink } from "fs/promises";
 import { join } from "path";
 import { tmpdir } from "os";
-import { createServiceClient } from "./supabase/server";
+import { createServiceClient, createAnonClient } from "./supabase/server";
 
 const BUCKET = "blog-media";
 
@@ -138,3 +138,14 @@ export async function deleteMediaAsset(id: string) {
   }
   await supabase.from("media_assets").delete().eq("id", id);
 }
+
+export async function getPublicMedia() {
+  const supabase = createAnonClient();
+  const { data, error } = await supabase
+    .from("media_assets")
+    .select("id, public_path, media_type, mime_type, width, height, created_at")
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return data ?? [];
+}
+

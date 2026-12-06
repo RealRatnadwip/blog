@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useRef, useEffect } from "react";
 
 type TipTapNode = {
   type?: string;
@@ -12,11 +12,30 @@ type TipTapNode = {
 
 function CompareSlider({ before, after }: { before: string; after: string }) {
   const [pos, setPos] = useState(50);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [containerWidth, setContainerWidth] = useState(0);
+
+  useEffect(() => {
+    if (!containerRef.current) return;
+    const observer = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        setContainerWidth(entry.contentRect.width);
+      }
+    });
+    observer.observe(containerRef.current);
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <div className="compare-slider">
+    <div ref={containerRef} className="compare-slider">
       <img src={after} alt="" className="compare-after" />
       <div className="compare-before-wrap" style={{ width: `${pos}%` }}>
-        <img src={before} alt="" className="compare-before" />
+        <img
+          src={before}
+          alt=""
+          className="compare-before"
+          style={{ width: containerWidth ? `${containerWidth}px` : "100%", maxWidth: "none" }}
+        />
       </div>
       <input
         type="range"
@@ -95,25 +114,70 @@ function renderNode(node: TipTapNode, key: number): React.ReactNode {
       return <hr key={key} />;
     case "image": {
       const width = String(node.attrs?.width ?? "100%");
+      const align = String(node.attrs?.align ?? "center");
+      const caption = String(node.attrs?.caption ?? "");
       const isPercent = width.endsWith("%");
       const displayWidth = isPercent ? `calc(${width} - 8px)` : width;
+
+      let alignmentStyles: React.CSSProperties = {
+        display: "block",
+        margin: "12px auto",
+        textAlign: "center",
+        clear: "both",
+      };
+
+      if (align === "left") {
+        alignmentStyles = {
+          float: "left",
+          margin: "8px 16px 8px 0",
+          clear: "none",
+          display: "inline-block",
+        };
+      } else if (align === "right") {
+        alignmentStyles = {
+          float: "right",
+          margin: "8px 0 8px 16px",
+          clear: "none",
+          display: "inline-block",
+        };
+      } else if (align === "full") {
+        alignmentStyles = {
+          display: "block",
+          width: "100%",
+          margin: "16px 0",
+          clear: "both",
+        };
+      }
+
       return (
         <figure
           key={key}
           className="post-figure"
           style={{
-            display: "inline-block",
-            width: displayWidth,
-            margin: "4px",
+            ...alignmentStyles,
+            width: align === "full" ? "100%" : displayWidth,
             verticalAlign: "top",
           }}
         >
           <img
             src={String(node.attrs?.src ?? "")}
-            alt=""
+            alt={caption}
             loading="lazy"
-            style={{ width: "100%", borderRadius: "4px" }}
+            style={{ width: "100%", borderRadius: "8px" }}
           />
+          {caption && (
+            <figcaption
+              style={{
+                fontSize: "12px",
+                color: "var(--text-muted)",
+                textAlign: "center",
+                marginTop: "6px",
+                fontStyle: "italic",
+              }}
+            >
+              {caption}
+            </figcaption>
+          )}
         </figure>
       );
     }

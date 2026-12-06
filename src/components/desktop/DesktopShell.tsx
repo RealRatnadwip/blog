@@ -28,6 +28,7 @@ type Props = {
   initialSlug?: string;
   initialPostTitle?: string;
   dbWarning?: string | null;
+  initialPost?: any;
 };
 
 function AboutApp() {
@@ -111,6 +112,7 @@ export function DesktopShell({
   initialSlug,
   initialPostTitle,
   dbWarning,
+  initialPost,
 }: Props) {
   const {
     windows,
@@ -124,6 +126,17 @@ export function DesktopShell({
     unlockScreen,
   } = useDesktopStore();
   const [playedSound, setPlayedSound] = useState(false);
+
+  const [loadedPosts, setLoadedPosts] = useState<Record<string, any>>(() => {
+    if (initialPost && initialPost.slug) {
+      return { [initialPost.slug]: initialPost };
+    }
+    return {};
+  });
+
+  const handleCachePost = (slug: string, postData: any) => {
+    setLoadedPosts((prev) => ({ ...prev, [slug]: postData }));
+  };
 
   console.log("DesktopShell render: isLocked =", isLocked, "isRebooting =", isRebooting, "isBooting =", isBooting);
 
@@ -205,10 +218,16 @@ export function DesktopShell({
                   const p = posts.find((x) => x.slug === slug);
                   openApp("post", p?.title ?? slug, { slug });
                 }}
+                loadedPosts={loadedPosts}
+                onCachePost={handleCachePost}
               />
             )}
             {win.app === "post" && (
-              <PostApp slug={String(win.payload?.slug ?? "")} />
+              <PostApp
+                slug={String(win.payload?.slug ?? "")}
+                loadedPosts={loadedPosts}
+                onCachePost={handleCachePost}
+              />
             )}
             {win.app === "settings" && <SettingsApp />}
             {win.app === "terminal" && fs && <TerminalApp fs={fs as FsNode} />}
