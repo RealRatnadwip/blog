@@ -46,10 +46,16 @@ export function PostApp({ slug, loadedPosts, onCachePost }: Props) {
 
   return (
     <article className="post-app-article">
-      <header>
-        <h1>{post.title}</h1>
+      <header className="post-app-header">
+        <h1 className="post-app-title">{post.title}</h1>
         {post.published_at && (
-          <ClientTime iso={post.published_at} options={{ dateStyle: "medium", timeStyle: "short" }} />
+          <div className="post-app-meta">
+            <span>Published on</span>
+            <ClientTime
+              iso={post.published_at}
+              options={{ dateStyle: "medium", timeStyle: "short" }}
+            />
+          </div>
         )}
       </header>
       <PostContent content={post.content} />
