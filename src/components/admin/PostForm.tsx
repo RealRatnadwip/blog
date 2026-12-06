@@ -57,54 +57,80 @@ export function PostForm({ post }: Props) {
   }
 
   return (
-    <div className="admin-form">
-      {error && <p className="admin-error">{error}</p>}
-      <label>
-        Title
-        <input value={title} onChange={(e) => setTitle(e.target.value)} />
-      </label>
-      <label>
-        Slug (URL id)
-        <input
-          value={slug}
-          onChange={(e) => setSlug(e.target.value)}
-          placeholder="auto-generated if empty"
-        />
-      </label>
-      <label>
-        Excerpt
-        <textarea
-          value={excerpt}
-          onChange={(e) => setExcerpt(e.target.value)}
-          rows={2}
-        />
-      </label>
-      <label>
-        Status
-        <select
-          value={status}
-          onChange={(e) => setStatus(e.target.value as PostStatus)}
-        >
-          {STATUSES.map((s) => (
-            <option key={s.value} value={s.value}>
-              {s.label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <RichEditor content={content} onChange={setContent} />
-      <div className="admin-form-actions">
-        <button type="button" className="admin-btn" onClick={() => router.back()}>
-          Cancel
-        </button>
-        <button
-          type="button"
-          className="admin-btn primary"
-          disabled={saving || !title.trim()}
-          onClick={save}
-        >
-          {saving ? "Saving…" : "Save post"}
-        </button>
+    <div className="admin-form-container">
+      <div className="admin-form-main">
+        {error && <p className="media-upload-error">{error}</p>}
+        <div className="admin-form-group">
+          <label htmlFor="post-title">Title</label>
+          <input
+            id="post-title"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="Enter post title..."
+          />
+        </div>
+        <div className="admin-form-group">
+          <label htmlFor="post-excerpt">Excerpt</label>
+          <textarea
+            id="post-excerpt"
+            value={excerpt}
+            onChange={(e) => setExcerpt(e.target.value)}
+            rows={3}
+            placeholder="Brief summary of this post..."
+          />
+        </div>
+        <div className="admin-form-group">
+          <label>Content</label>
+          <RichEditor content={content} onChange={setContent} />
+        </div>
+      </div>
+
+      <div className="admin-form-sidebar">
+        <div className="admin-form-panel">
+          <div className="admin-form-group">
+            <label htmlFor="post-status">Status</label>
+            <select
+              id="post-status"
+              value={status}
+              onChange={(e) => setStatus(e.target.value as PostStatus)}
+            >
+              {STATUSES.map((s) => (
+                <option key={s.value} value={s.value}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="admin-form-group">
+            <label htmlFor="post-slug">Slug (URL Path)</label>
+            <input
+              id="post-slug"
+              value={slug}
+              onChange={(e) => setSlug(e.target.value)}
+              placeholder="auto-generated if empty"
+            />
+          </div>
+        </div>
+
+        <div className="admin-form-panel" style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+          <button
+            type="button"
+            className="admin-btn primary"
+            style={{ width: "100%" }}
+            disabled={saving || !title.trim()}
+            onClick={save}
+          >
+            {saving ? "Saving…" : "Save post"}
+          </button>
+          <button
+            type="button"
+            className="admin-btn"
+            style={{ width: "100%" }}
+            onClick={() => router.back()}
+          >
+            Cancel
+          </button>
+        </div>
       </div>
     </div>
   );

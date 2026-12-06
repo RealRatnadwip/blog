@@ -48,6 +48,50 @@ export async function getAllPostsAdmin(): Promise<Post[]> {
   return (data ?? []).map(mapPost);
 }
 
+export interface GetPostsAdminOptions {
+  search?: string;
+  status?: string;
+  sortBy?: string;
+  sortOrder?: "asc" | "desc";
+  page?: number;
+  limit?: number;
+}
+
+export async function getPostsAdminPaginated(options: GetPostsAdminOptions = {}): Promise<{ posts: Post[]; total: number }> {
+  const supabase = createServiceClient();
+  let query = supabase
+    .from("posts")
+    .select("*", { count: "exact" });
+
+  if (options.status && options.status !== "all") {
+    query = query.eq("status", options.status);
+  }
+
+  if (options.search) {
+    const s = `%${options.search}%`;
+    query = query.or(`title.ilike.${s},slug.ilike.${s},excerpt.ilike.${s}`);
+  }
+
+  const sortBy = options.sortBy || "updated_at";
+  const sortOrder = options.sortOrder || "desc";
+  query = query.order(sortBy, { ascending: sortOrder === "asc" });
+
+  if (options.page && options.limit) {
+    const from = (options.page - 1) * options.limit;
+    const to = from + options.limit - 1;
+    query = query.range(from, to);
+  }
+
+  const { data, count, error } = await query;
+  if (error) throw error;
+
+  return {
+    posts: (data ?? []).map(mapPost),
+    total: count ?? 0,
+  };
+}
+
+
 export async function getPostByIdAdmin(id: string): Promise<Post | null> {
   const supabase = createServiceClient();
   const { data, error } = await supabase

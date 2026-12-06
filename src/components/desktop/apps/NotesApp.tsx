@@ -14,9 +14,11 @@ export interface NoteItem {
 type Props = {
   posts: NoteItem[];
   onOpen: (slug: string) => void;
+  loadedPosts: Record<string, any>;
+  onCachePost: (slug: string, postData: any) => void;
 };
 
-export function NotesApp({ posts, onOpen }: Props) {
+export function NotesApp({ posts, onOpen, loadedPosts, onCachePost }: Props) {
   const openApp = useDesktopStore((s) => s.openApp);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
@@ -41,6 +43,11 @@ export function NotesApp({ posts, onOpen }: Props) {
       setLoadError("");
       return;
     }
+    if (loadedPosts[selectedSlug]) {
+      setPostContent(loadedPosts[selectedSlug].content);
+      setLoadError("");
+      return;
+    }
     setLoadingPost(true);
     setLoadError("");
     fetch(`/api/public/post/${selectedSlug}`)
@@ -50,6 +57,7 @@ export function NotesApp({ posts, onOpen }: Props) {
           setLoadError(data.error);
         } else {
           setPostContent(data.content);
+          onCachePost(selectedSlug, data);
         }
         setLoadingPost(false);
       })
@@ -57,7 +65,8 @@ export function NotesApp({ posts, onOpen }: Props) {
         setLoadError("Failed to load note content");
         setLoadingPost(false);
       });
-  }, [selectedSlug]);
+  }, [selectedSlug, loadedPosts, onCachePost]);
+
 
   const activeNote = posts.find((x) => x.slug === selectedSlug);
 

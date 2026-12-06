@@ -1,16 +1,39 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
-import { createPost, getAllPostsAdmin } from "@/lib/posts";
+import { createPost, getAllPostsAdmin, getPostsAdminPaginated } from "@/lib/posts";
 import { generateSlug } from "@/lib/slug";
 import type { PostStatus } from "@/types";
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
     await requireAdmin();
+    const { searchParams } = new URL(request.url);
+    const search = searchParams.get("search") || undefined;
+    const status = searchParams.get("status") || undefined;
+    const sortBy = searchParams.get("sortBy") || undefined;
+    const sortOrder = (searchParams.get("sortOrder") as "asc" | "desc") || undefined;
+    const pageVal = searchParams.get("page");
+    const limitVal = searchParams.get("limit");
+    const page = pageVal ? parseInt(pageVal, 10) : undefined;
+    const limit = limitVal ? parseInt(limitVal, 10) : undefined;
+
+    if (page !== undefined || limit !== undefined) {
+      const result = await getPostsAdminPaginated({
+        search,
+        status,
+        sortBy,
+        sortOrder,
+        page: page || 1,
+        limit: limit || 10,
+      });
+      return NextResponse.json(result);
+    }
+
     const posts = await getAllPostsAdmin();
     return NextResponse.json(posts);
-  } catch {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : "Unauthorized";
+    return NextResponse.json({ error: msg }, { status: 401 });
   }
 }
 

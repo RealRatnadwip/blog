@@ -9,9 +9,16 @@ export default async function EditPostPage({ params }: Props) {
   const post = await getPostByIdAdmin(id);
   if (!post) notFound();
   return (
-    <main className="admin-dashboard">
-      <h1>Edit post</h1>
-      <PostForm post={post} />
-    </main>
+    <div className="admin-main">
+      <div className="admin-page-content">
+        <div className="admin-page-header">
+          <div>
+            <h1>Edit post</h1>
+            <p className="admin-page-subtitle">Modify title, content, or publication status.</p>
+          </div>
+        </div>
+        <PostForm post={post} />
+      </div>
+    </div>
   );
 }
